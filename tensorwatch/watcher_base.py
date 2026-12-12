@@ -78,7 +78,7 @@ class WatcherBase:
                 raise ValueError('Both device and name cannot be None')
 
             stream_info = None
-            for event_name, stream_infos in self._stream_infos: # per event
+            for stream_infos in self._stream_infos.values():
                 stream_info = stream_infos.get(name, None)
                 if stream_info is not None:
                     break
