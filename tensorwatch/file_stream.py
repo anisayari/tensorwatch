@@ -8,6 +8,11 @@ from . import utils
 import time
 
 class FileStream(Stream):
+    """Persist stream items to a trusted local pickle file.
+
+    Only open recordings you trust. Reading a pickle may execute code.
+    """
+
     def __init__(self, for_write:bool, file_name:str, stream_name:str=None, console_debug:bool=False):
         super(FileStream, self).__init__(stream_name=stream_name or file_name, console_debug=console_debug)
 
@@ -17,13 +22,15 @@ class FileStream(Stream):
         utils.debug_log('FileStream started', self.file_name, verbosity=1)
 
     def close(self):
-        if not self._file.closed:
+        if self._file is not None:
             self._file.close()
             self._file = None
             utils.debug_log('FileStream is closed', self.file_name, verbosity=1)
         super(FileStream, self).close()
 
     def write(self, val:Any, from_stream:'Stream'=None):
+        if self.closed:
+            raise ValueError('Cannot write to a closed FileStream')
         stream_item = self.to_stream_item(val)
 
         if self.for_write:
@@ -32,7 +39,7 @@ class FileStream(Stream):
 
     def read_all(self, from_stream:'Stream'=None):
         if self.for_write:
-            raise IOError('Cannot use read() call because FileSteam is opened with for_write=True')
+            raise IOError('Cannot use read() call because FileStream is opened with for_write=True')
         if self._file is not None:
             self._file.seek(0, 0) # we may filter this stream multiple times
             while not utils.is_eof(self._file):
@@ -42,7 +49,7 @@ class FileStream(Stream):
 
     def load(self, from_stream:'Stream'=None):
         if self.for_write:
-            raise IOError('Cannot use load() call because FileSteam is opened with for_write=True')
+            raise IOError('Cannot use load() call because FileStream is opened with for_write=True')
         if self._file is not None:
             self._file.seek(0, 0) # we may filter this stream multiple times
             while not utils.is_eof(self._file):
@@ -51,7 +58,9 @@ class FileStream(Stream):
         super(FileStream, self).load()
 
     def save(self, from_stream:'Stream'=None):
-        if not self._file.closed:
+        if self.closed:
+            return
+        if self.for_write:
             self._file.flush()
-        super(FileStream, self).save(val)
+        super(FileStream, self).save(from_stream=from_stream)
 

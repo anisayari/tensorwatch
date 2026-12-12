@@ -9,7 +9,6 @@ import os
 import inspect
 import re
 import uuid
-from collections import abc
 import textwrap 
 
 from functools import wraps
@@ -58,10 +57,10 @@ def getTime():
 def getElapsedTime(start_time):
     return timeit.default_timer() - start_time
 def string_to_uint8_array(bstr):
-    return np.fromstring(bstr, np.uint8)
+    return np.frombuffer(bstr, dtype=np.uint8).copy()
     
 def string_to_float_array(bstr):
-    return np.fromstring(bstr, np.float32)
+    return np.frombuffer(bstr, dtype=np.float32).copy()
     
 def list_to_2d_float_array(flst, width, height):
     return np.reshape(np.asarray(flst, np.float32), (height, width))
@@ -78,7 +77,7 @@ def fill_like(val, seq):
 
 def is_array_like(obj, string_is_array=False, tuple_is_array=True):
     result = hasattr(obj, "__len__") and hasattr(obj, '__getitem__') 
-    if result and not string_is_array and isinstance(obj, (str, abc.ByteString)):
+    if result and not string_is_array and isinstance(obj, (str, bytes, bytearray)):
         result = False
     if result and not tuple_is_array and isinstance(obj, tuple):
         result = False
